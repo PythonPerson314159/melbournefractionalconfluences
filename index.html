@@ -1,0 +1,106 @@
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
+	 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
+	  <div id="map"></div>
+	  <div id="guide"></div>
+	  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+<style>
+@font-face {
+  font-family: everything; /* set name */
+  src: url("ModesticSans-Bold.ttf"); /* url of the font */
+}
+
+#map { height: 500px;width:1000px; }
+h1{font-size:50px;}
+
+html{font-family:everything}
+</style>
+<script>
+
+var map = L.map('map').setView([-37,145], 13);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+}).addTo(map);
+
+
+fracs=[[0,1]]
+vals=[0]
+for(e=1;e<9;e++){
+for(f=1;f<e;f++){
+    if(vals.includes(f/e)==false){
+        vals.push(f/e)
+        fracs.push([f,e])
+    }
+}
+}
+
+
+var poly = turf.polygon([[[145.0990694,-38.1615066],[145.1884502,-38.2273929],[145.2625309,-38.2035564],[145.5668697,-38.0604277],[145.329895,-37.9674781],[145.396495,-37.907809],[145.4246618,-37.719577],[145.2784116,-37.712887],[145.2171117,-37.7072285],[145.2150507,-37.6273296],[145.1339853,-37.5625866],[145.035058,-37.5636752],[145.032997,-37.4977873],[144.8688052,-37.5103159],[144.5940072,-37.7376435],[144.5599074,-37.9193296],[144.6821925,-37.9902553],[144.8058516,-37.9258295],[144.8175305,-37.8786925],[144.8683681,-37.8694783],[144.9164578,-37.8765246],[144.9198927,-37.8515886],[144.9576775,-37.8635156],[144.9769133,-37.9242046],[145.0270639,-38.0075702],[145.0517958,-37.9902553],[145.0902675,-38.0205538],[145.1081294,-38.0432694],[145.1136253,-38.065978],[145.1177473,-38.0930028],[145.1177473,-38.111374],[145.1149993,-38.1356818],[145.0990694,-38.1615066]]])
+
+alle=[]
+
+for(t=-38;t<-36;t++){
+for(et=144;et<146;et++){
+
+for(fir in fracs){
+for(sec in fracs){
+if(t-vals[fir]>=-38.1873&&et+vals[sec]<=145.5&&t-vals[fir]<=-37.5234&&et+vals[sec]>=144.5383){
+if(turf.booleanPointInPolygon(turf.point([et+vals[sec],t-vals[fir]]), poly)){
+leg=L.marker([t-vals[fir],et+vals[sec]]).addTo(map)
+alle.push([t-vals[fir],et+vals[sec]])
+leg.bindPopup(t+" "+fracs[fir].join("/")+", "+et+" "+fracs[sec].join("/")+"  <button onclick=go(["+[t,fracs[fir],et,fracs[sec]]+"])>Go</button>").openPopup()
+}
+}
+}
+}
+}
+}
+
+function go(a){
+document.getElementById("map").style.display='none'
+document.getElementById("guide").style.display='block'
+document.getElementById("guide").innerHTML="<center><h1>"+a[0]+" "+a[1]+"/"+a[2]+", "+a[3]+" "+a[4]+"/"+a[5]+"</h1><span id='distance'></span><br><button onclick=document.getElementById('map').style.display='block';document.getElementById('guide').style.display='none'>Back to map</button><center>"
+console.log(a)
+getLocation(a)
+}
+
+const x = document.getElementById("demo");
+pozzy=67
+function getLocation(a) {
+  console.log("eggs")
+
+watchID = navigator.geolocation.watchPosition((position) => {
+pozzy=position
+ui(a)
+})
+if(pozzy!=67){
+ ui(a)
+}
+else{
+  document.getElementById("distance").innerHTML="<h2>Loading...<h2>"
+}
+}
+
+
+function ui(a){
+disto=turf.distance(turf.point([pozzy.coords.longitude,pozzy.coords.latitude]),turf.point([a[3]+a[4]/a[5],a[0]-a[1]/a[2]]));
+  console.log("eggs")
+  if(disto>=1){
+  document.getElementById("distance").innerHTML="<h2>"+Math.round(disto*10)/10+" km</h2>"
+  }
+  else if (disto>=0.05){
+  document.getElementById("distance").innerHTML="<h2>"+Math.round(disto*1000)+" m away</h2>"
+  } 
+  else{
+  didit=1
+  document.getElementById("distance").innerHTML="<h2>You made it! <br></h2><small>"+Math.round(disto*1000)+" m away</small><br>"
+  }
+}
+
+
+</script>
