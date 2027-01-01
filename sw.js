@@ -1,8 +1,8 @@
-const CACHE_NAME = 'versezero-cache-v1';
+const CACHE_NAME = 'fraccon-cache-v1';
 const FILES_TO_CACHE = [
   '/',
   '/index.html',
-  '/ModesticSans-Bold.ttf',
+  '/ModesticSans-Bold.ttf'
   // Add other static assets (e.g., CSS, JS files)
 ];
 
