@@ -1,28 +1,29 @@
-<head>
-	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+<head><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
      crossorigin=""/>
 	 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
      crossorigin=""></script>
- <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
-	  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="manifest" href="/manifest.json" />
-	
-	<title>FracCon</title>
-</head>
-
-	  <div id="map"></div>
 	  <div id="guide"></div>
+	  <center>
+	  <div id="map"></div>
+	  <button id="back" onclick="document.getElementById('guide').style.display='none';setup()">Back to map</button></center>
+	  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+	  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FracCon</title>
+<link rel="manifest" href="/manifest.json" />
+	<link rel="icon" type="image/x-icon" href="192.png">
 
+</head>
 <style>
-img.huechange { filter: hue-rotate(300deg); }
+img.huechange { filter: hue-rotate(250deg); }
+img.huechange0 { filter: hue-rotate(150deg); }
 @font-face {
   font-family: everything; /* set name */
   src: url("ModesticSans-Bold.ttf"); /* url of the font */
 }
 
-#map { height:100%;width:100%; }
+#map { height: 100%;width:100%; transition:1s;}
 h1{font-size:50px;}
 
 html{font-family:everything}
@@ -38,9 +39,26 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
 }).addTo(map);
-function setup(){
-drawnItems.clearLayers();
+loc = L.icon({
+iconUrl: 'icon.svg',iconSize: [30,30]
+})
 
+
+
+
+
+
+
+
+
+function setup(){
+document.getElementById("map").style.height="100%"
+document.getElementById("map").style.width="100%"
+
+document.getElementById("back").style.display='none'
+
+drawnItems.clearLayers();
+you=undefined
 
 fracs=[[0,1]]
 vals=[0]
@@ -63,10 +81,12 @@ for(et=144;et<146;et++){
 
 for(fir in fracs){
 for(sec in fracs){
-if(t-vals[fir]>=-38.1873&&et+vals[sec]<=145.5&&t-vals[fir]<=-37.5234&&et+vals[sec]>=144.5383){
-if(turf.booleanPointInPolygon(turf.point([et+vals[sec],t-vals[fir]]), poly)){
-leg=L.marker([t-vals[fir],et+vals[sec]]).addTo(drawnItems)
-alle.push([t-vals[fir],et+vals[sec]])
+rt=t+vals[fir]*t/Math.abs(t)
+ret=et+vals[sec]*et/Math.abs(et)
+if(rt>=-38.1873&&ret<=145.5&&rt<=-37.5234&&ret>=144.5383){
+	if(turf.booleanPointInPolygon(turf.point([et+vals[sec],t-vals[fir]]), poly)){
+	leg=L.marker([rt,ret]).addTo(drawnItems)
+alle.push([rt,ret])
 if(localStorage.getItem("datea").split(',')[alle.length-1]!=0){
 leg._icon.classList.add("huechange");
 leg.bindPopup("<small>Visited on "+new Date(localStorage.getItem("datea").split(',')[alle.length-1]*1).toDateString().slice(4)+"</small><br>"+t+" "+fracs[fir].join("/")+", "+et+" "+fracs[sec].join("/")+"  <button onclick=go(["+[t,fracs[fir],et,fracs[sec]]+"],"+(alle.length-1)+")>Go</button>").openPopup()
@@ -87,20 +107,28 @@ localStorage.setItem("datea",'00000000000000000000000000000000000000000000000000
 }
 setup()
 
+
 function go(a,nummy){
-document.getElementById("map").style.display='none'
+drawnItems.clearLayers();
+leg=L.marker([a[0]+(a[1]/a[2])*a[0]/Math.abs(a[0]),a[3]+(a[4]/a[5])*a[3]/Math.abs(a[3])]).addTo(drawnItems)
+//document.getElementById("map").style.display='none'
+document.getElementById("back").style.display='block'
+document.getElementById("map").style.height="50%"
+document.getElementById("map").style.width="min(500px,100%)"
 document.getElementById("guide").style.display='block'
-document.getElementById("guide").innerHTML="<center><h1>"+a[0]+" "+a[1]+"/"+a[2]+", "+a[3]+" "+a[4]+"/"+a[5]+"</h1><span id='now'></span><br><span id='distance'></span><br><button onclick=document.getElementById('map').style.display='block';document.getElementById('guide').style.display='none';setup()>Back to map</button><center>"
+document.getElementById("guide").innerHTML="<center><h1>"+a[0]+" "+a[1]+"/"+a[2]+", "+a[3]+" "+a[4]+"/"+a[5]+"</h1><span id='now'></span><br><span id='distance'></span><br><center>"
 getLocation(a,nummy)
 }
 
 const x = document.getElementById("demo");
 pozzy=67
 function getLocation(a,nummy) {
-  console.log("eggs")
+
 
 watchID = navigator.geolocation.watchPosition((position) => {
 pozzy=position
+console.log(pozzy)
+
 ui(a,nummy)
 })
 if(pozzy!=67){
@@ -113,7 +141,17 @@ else{
 
 
 function ui(a,nummy){
-disto=turf.distance(turf.point([pozzy.coords.longitude,pozzy.coords.latitude]),turf.point([a[3]+a[4]/a[5],a[0]-a[1]/a[2]]));
+	if(typeof you=="undefined"){
+	you=L.marker([pozzy.coords.latitude,pozzy.coords.longitude],{icon: loc}).addTo(drawnItems)
+	maybeyou=L.circle([pozzy.coords.latitude,pozzy.coords.longitude], {radius: pozzy.coords.accuracy}).addTo(drawnItems)
+}
+else{
+you.setLatLng([pozzy.coords.latitude,pozzy.coords.longitude])
+maybeyou.setLatLng([pozzy.coords.latitude,pozzy.coords.longitude]).setRadius(pozzy.coords.accuracy)
+}
+
+
+disto=turf.distance(turf.point([pozzy.coords.longitude,pozzy.coords.latitude]),turf.point([a[3]+(a[4]/a[5])*a[3]/Math.abs(a[3]),a[0]+(a[1]/a[2])*a[0]/Math.abs(a[0])]));
   console.log("eggs")
   document.getElementById("now").innerHTML="Currently at "+pozzy.coords.latitude+", "+pozzy.coords.longitude
   if(disto>=1){
@@ -123,6 +161,7 @@ disto=turf.distance(turf.point([pozzy.coords.longitude,pozzy.coords.latitude]),t
   document.getElementById("distance").innerHTML="<h2>"+Math.round(disto*1000)+" m away</h2>"
   } 
   else{
+leg._icon.classList.add("huechange");
   didit=1
   document.getElementById("distance").innerHTML="<h2>You made it! <br></h2><small>"+Math.round(disto*1000)+" m away</small><br>"
   los=localStorage.getItem("datea").split(",")
